@@ -10,9 +10,9 @@ public class ExampleModClient implements ClientModInitializer {
     public void onInitializeClient() {
         HudElementRegistry.addLast(
             Identifier.fromNamespaceAndPath("myclient", "fps"),
-            (graphics, delta) -> {
+            graphics -> {
                 Minecraft mc = Minecraft.getInstance();
-                graphics.text(mc.font, "FPS: " + mc.getFps(), 5, 5, 0xFFFFFFFF, true);
+                graphics.text(mc.font, "Xryon Client | FPS: " + mc.getFps(), 5, 5, 0xFFFFFFFF, true);
             }
         );
     }
