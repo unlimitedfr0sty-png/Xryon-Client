@@ -1,10 +1,19 @@
 package com.example.client;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 
 public class ExampleModClient implements ClientModInitializer {
-	@Override
-	public void onInitializeClient() {
-		// This entrypoint is suitable for setting up client-specific logic, such as rendering.
-	}
+    @Override
+    public void onInitializeClient() {
+        HudElementRegistry.addLast(
+            Identifier.fromNamespaceAndPath("myclient", "fps"),
+            (graphics, delta) -> {
+                Minecraft mc = Minecraft.getInstance();
+                graphics.text(mc.font, "FPS: " + mc.getFps(), 5, 5, 0xFFFFFFFF, true);
+            }
+        );
+    }
 }
