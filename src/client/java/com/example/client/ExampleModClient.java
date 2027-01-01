@@ -12,7 +12,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
-import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -71,11 +70,11 @@ public class ExampleModClient implements ClientModInitializer {
         }
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
             g.fill(width / 2 - 170, height / 2 - 75, width / 2 + 170, height / 2 + 60, 0xE0141018);
             g.fill(width / 2 - 170, height / 2 - 75, width / 2 + 170, height / 2 - 52, 0xFF8246E6);
             g.centeredText(font, "MAGNETCLIENT MOD MENU", width / 2, height / 2 - 68, 0xFFFFFFFF);
-            super.extractRenderState(g, mx, my, delta);
+            super.extractRenderState(g);
         }
     }
 
@@ -86,8 +85,7 @@ public class ExampleModClient implements ClientModInitializer {
         protected void init() {
             add("Singleplayer", 0, () -> minecraft.gui.setScreen(new SelectWorldScreen(this)));
             add("Multiplayer", 1, () -> minecraft.gui.setScreen(new JoinMultiplayerScreen(this)));
-            add("Options", 2, () -> minecraft.gui.setScreen(new OptionsScreen(this, minecraft.options, false)));
-            add("Quit Game", 3, () -> minecraft.stop());
+            add("Quit Game", 2, () -> minecraft.stop());
         }
 
         private void add(String name, int row, Runnable action) {
@@ -96,10 +94,10 @@ public class ExampleModClient implements ClientModInitializer {
         }
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
             g.fill(0, 0, width, height, 0xB0000000);
             g.centeredText(font, "MAGNETCLIENT", width / 2, height / 2 - 60, 0xFFB98CFF);
-            super.extractRenderState(g, mx, my, delta);
+            super.extractRenderState(g);
         }
     }
 }
