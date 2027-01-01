@@ -167,10 +167,24 @@ public class ExampleModClient implements ClientModInitializer {
         private final ModelPart botWhite = boxes(box(-3, -7, -3, 6, 6, 6), box(-2, -1, -1.5f, 4, 4, 3), box(-3.5f, 0, -1, 1.5f, 3, 2), box(2, 0, -1, 1.5f, 3, 2));
         private final ModelPart botDark = boxes(box(-2.5f, -6, -3.2f, 5, 4, 1), box(-1.5f, 3, -1, 1, 2, 2), box(0.5f, 3, -1, 1, 2, 2));
         private final ModelPart botEyes = boxes(box(-1.8f, -5, -3.4f, 1.2f, 1.2f, 1), box(0.6f, -5, -3.4f, 1.2f, 1.2f, 1));
-        private final ModelPart leftSkin = boxes(box(0, -1, 0, 4, 9, 0.5f), box(4, -3, 0, 4, 12, 0.5f), box(8, -5, 0, 4, 10, 0.5f), box(12, -5, 0, 4, 13, 0.5f));
-        private final ModelPart rightSkin = boxes(box(-4, -1, 0, 4, 9, 0.5f), box(-8, -3, 0, 4, 12, 0.5f), box(-12, -5, 0, 4, 10, 0.5f), box(-16, -5, 0, 4, 13, 0.5f));
-        private final ModelPart leftBone = boxes(box(0, -2, -0.2f, 4, 2, 1), box(4, -4, -0.2f, 4, 2, 1), box(8, -6, -0.2f, 9, 2, 1));
-        private final ModelPart rightBone = boxes(box(-4, -2, -0.2f, 4, 2, 1), box(-8, -4, -0.2f, 4, 2, 1), box(-17, -6, -0.2f, 9, 2, 1));
+        private final ModelPart wing = flatWing();
+        private static final Identifier WING = Identifier.fromNamespaceAndPath("modid", "wing.png");
+
+        private static ModelPart flatWing() {
+            MeshDefinition mesh = new MeshDefinition();
+            mesh.getRoot().addOrReplaceChild("main", CubeListBuilder.create().texOffs(0, 0).addBox(0, -10, 0, 32, 24, 0), PartPose.ZERO);
+            return LayerDefinition.create(mesh, 64, 32).bakeRoot();
+        }
+
+        private void dragonWing(PoseStack pose, SubmitNodeCollector c, int light, float x, float angle) {
+            pose.pushPose();
+            pose.translate(x / 16f, 2 / 16f, 2.6f / 16f);
+            pose.mulPose(new org.joml.Quaternionf().rotationY(angle));
+            pose.scale(0.8f, 0.8f, 0.8f);
+            c.submitModelPart(wing, pose, RenderTypes.entityCutout(WING), light, OverlayTexture.NO_OVERLAY, null);
+            pose.popPose();
+        }
+
         private final ModelPart[] strips = new ModelPart[6];
         private static final String[] RAINBOW = {"red_wool", "orange_wool", "yellow_wool", "lime_wool", "light_blue_wool", "purple_wool"};
 
@@ -247,12 +261,8 @@ public class ExampleModClient implements ClientModInitializer {
                 }
                 if (ON[40]) {
                     float flap = 0.55f + (float) Math.sin(System.currentTimeMillis() / 220.0) * 0.35f;
-                    for (ModelPart part : new ModelPart[] {leftSkin, leftBone}) { part.setPos(1, 2, 2.5f); part.yRot = -flap; }
-                    for (ModelPart part : new ModelPart[] {rightSkin, rightBone}) { part.setPos(-1, 2, 2.5f); part.yRot = flap; }
-                    draw(leftSkin, "light_blue_wool", pose, c, light);
-                    draw(rightSkin, "light_blue_wool", pose, c, light);
-                    draw(leftBone, "blue_wool", pose, c, light);
-                    draw(rightBone, "blue_wool", pose, c, light);
+                    dragonWing(pose, c, light, 1, -flap);
+                    dragonWing(pose, c, light, -1, (float) Math.PI + flap);
                 }
             });
             extras(pose, c, light);
