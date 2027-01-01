@@ -167,22 +167,38 @@ public class ExampleModClient implements ClientModInitializer {
         private final ModelPart botWhite = boxes(box(-3, -7, -3, 6, 6, 6), box(-2, -1, -1.5f, 4, 4, 3), box(-3.5f, 0, -1, 1.5f, 3, 2), box(2, 0, -1, 1.5f, 3, 2));
         private final ModelPart botDark = boxes(box(-2.5f, -6, -3.2f, 5, 4, 1), box(-1.5f, 3, -1, 1, 2, 2), box(0.5f, 3, -1, 1, 2, 2));
         private final ModelPart botEyes = boxes(box(-1.8f, -5, -3.4f, 1.2f, 1.2f, 1), box(0.6f, -5, -3.4f, 1.2f, 1.2f, 1));
-        private final ModelPart wing = flatWing();
+        private final ModelPart[] wingParts = wingStrips();
         private static final Identifier WING = Identifier.fromNamespaceAndPath("modid", "wing.png");
 
-        private static ModelPart flatWing() {
-            MeshDefinition mesh = new MeshDefinition();
-            mesh.getRoot().addOrReplaceChild("main", CubeListBuilder.create().texOffs(0, 0).addBox(0, -10, 0, 32, 24, 0), PartPose.ZERO);
-            return LayerDefinition.create(mesh, 64, 32).bakeRoot();
+        // 4 strips for each side, so the wing can bend in a wave
+        private static ModelPart[] wingStrips() {
+            ModelPart[] parts = new ModelPart[8];
+            for (int i = 0; i < parts.length; i++) {
+                MeshDefinition mesh = new MeshDefinition();
+                mesh.getRoot().addOrReplaceChild("main", CubeListBuilder.create().texOffs((i % 4) * 16, 0).addBox(0, -10, 0, 8, 24, 0), PartPose.ZERO);
+                parts[i] = LayerDefinition.create(mesh, 64, 32).bakeRoot();
+            }
+            return parts;
         }
 
-        private void dragonWing(PoseStack pose, SubmitNodeCollector c, int light, float x, float angle) {
-            pose.pushPose();
-            pose.translate(x / 16f, 2 / 16f, 2.6f / 16f);
-            pose.mulPose(new org.joml.Quaternionf().rotationY(angle));
-            pose.scale(0.8f, 0.8f, 0.8f);
-            c.submitModelPart(wing, pose, RenderTypes.entityCutout(WING), light, OverlayTexture.NO_OVERLAY, null);
-            pose.popPose();
+        private void dragonWings(PoseStack pose, SubmitNodeCollector c, int light) {
+            double time = System.currentTimeMillis() / 220.0;
+            for (int side = 0; side < 2; side++) {
+                float x = side == 0 ? 1 : -1, z = 2.6f, y = 2;
+                for (int k = 0; k < 4; k++) {
+                    float bend = 0.55f + (float) Math.sin(time) * 0.3f + (float) Math.sin(time - k * 1.1) * 0.12f * k;
+                    float angle = side == 0 ? -bend : (float) Math.PI + bend;
+                    ModelPart part = wingParts[side * 4 + k];
+                    part.setPos(x, y, z);
+                    part.yRot = angle;
+                    part.xScale = 0.8f;
+                    part.yScale = 0.8f;
+                    c.submitModelPart(part, pose, RenderTypes.entityCutout(WING), light, OverlayTexture.NO_OVERLAY, null);
+                    x += (float) Math.cos(angle) * 6.4f;
+                    z -= (float) Math.sin(angle) * 6.4f;
+                    y += (float) Math.sin(time - k * 1.1) * 0.5f;
+                }
+            }
         }
 
         private final ModelPart[] strips = new ModelPart[6];
@@ -259,11 +275,7 @@ public class ExampleModClient implements ClientModInitializer {
                         draw(strips[i], color, pose, c, light);
                     }
                 }
-                if (ON[40]) {
-                    float flap = 0.55f + (float) Math.sin(System.currentTimeMillis() / 220.0) * 0.35f;
-                    dragonWing(pose, c, light, 1, -flap);
-                    dragonWing(pose, c, light, -1, (float) Math.PI + flap);
-                }
+                if (ON[40]) dragonWings(pose, c, light);
             });
             extras(pose, c, light);
             if (ON[34]) {
