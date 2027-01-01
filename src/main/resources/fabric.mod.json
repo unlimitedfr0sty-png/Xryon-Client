@@ -1,6 +1,6 @@
 {
 	"schemaVersion": 1,
-	"id": "modid",
+	"id": "magnetclient",
 	"version": "${version}",
 	"name": "Magnet Client",
 	"description": "This is an example description! Tell everyone what your mod is about!",
@@ -31,7 +31,7 @@
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
-		"minecraft": "~26.4.1",
+		"minecraft": "~26.3",
 		"java": ">=25",
 		"fabric-api": "*"
 	}
