@@ -15,6 +15,9 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -27,7 +30,9 @@ import java.util.Properties;
 public class ExampleModClient implements ClientModInitializer {
     static final String[] NAMES = {"FPS", "Coordinates", "Direction", "Clock", "Keystrokes", "CPS", "Sprint",
         "Date", "Speed", "Health", "Food", "Saturation", "Armor", "XP Level", "Held Item", "Durability",
-        "Ping", "Server IP", "Memory", "World Day", "Play Time", "Yaw Pitch", "Air", "Players", "Sneak", "Boss Bar", "Armor HUD", "Crosshair"};
+        "Ping", "Server IP", "Memory", "World Day", "Play Time", "Yaw Pitch", "Air", "Players", "Sneak", "Boss Bar", "Armor HUD", "Crosshair",
+        "Halo", "Wings", "Trail", "Aura",
+        "Crown", "Party Hat", "Horns", "Boots", "Cape", "Hearts"};
     static final String[] EXTRAS = {"Text Boxes", "Snow", "VSync", "Shadows", "Bobbing", "Full Bright"};
     static final int N = NAMES.length;
     static final boolean[] ON = new boolean[N];
@@ -44,6 +49,7 @@ public class ExampleModClient implements ClientModInitializer {
         X[25] = -1; Y[25] = 2;
         X[26] = 5; Y[26] = 150;
         X[27] = -100; Y[27] = -100;
+        for (int i = 28; i < N; i++) { X[i] = -100; Y[i] = -100; }
         Y[4] = 70;
     }
     static final String[] COLOR_NAMES = {"White", "Gold", "Aqua", "Pink", "Green"};
@@ -67,6 +73,7 @@ public class ExampleModClient implements ClientModInitializer {
             while (key.consumeClick()) mc.gui.setScreen(new ModMenu());
             if (ON[6] && mc.player != null) mc.options.keySprint.setDown(true);
             if (ON[24] && mc.player != null) mc.options.keyShift.setDown(true);
+            cosmetics(mc);
             boolean attacking = mc.options.keyAttack.isDown();
             if (attacking && !wasAttacking) CLICKS.add(System.currentTimeMillis());
             wasAttacking = attacking;
@@ -90,6 +97,95 @@ public class ExampleModClient implements ClientModInitializer {
             if (!ON[27]) original.extractRenderState(g, delta);
             else if (Minecraft.getInstance().options.getCameraType().isFirstPerson()) drawCrosshair(g, g.guiWidth() / 2, g.guiHeight() / 2);
         });
+    }
+
+    static int ticks;
+
+    static void cosmetics(Minecraft mc) {
+        var p = mc.player;
+        if (p == null || mc.level == null || mc.isPaused()) return;
+        ticks++;
+        boolean thirdPerson = !mc.options.getCameraType().isFirstPerson();
+        double x = p.getX(), y = p.getY(), z = p.getZ();
+        hatsAndMore(mc, thirdPerson);
+        if (ON[28] && thirdPerson && ticks % 3 == 0) {
+            for (int i = 0; i < 10; i++) {
+                double a = i * Math.PI / 5 + ticks * 0.05;
+                spark(mc, ParticleTypes.WAX_ON, x + Math.cos(a) * 0.35, y + 2.15, z + Math.sin(a) * 0.35);
+            }
+        }
+        if (ON[29] && thirdPerson && ticks % 4 == 0) {
+            double yaw = Math.toRadians(p.yBodyRot);
+            double fx = -Math.sin(yaw), fz = Math.cos(yaw);
+            double flap = 1 + Math.sin(ticks * 0.2) * 0.15;
+            for (int side = -1; side <= 1; side += 2) {
+                for (int i = 1; i <= 7; i++) {
+                    double out = side * i * 0.14 * flap;
+                    double bx = x - fx * 0.3 + Math.cos(yaw) * out, bz = z - fz * 0.3 + Math.sin(yaw) * out;
+                    double top = y + 1.2 + Math.sin(i * 0.45) * 0.55;
+                    spark(mc, ParticleTypes.END_ROD, bx, top, bz);
+                    spark(mc, ParticleTypes.END_ROD, bx, top - 0.5 + i * 0.03, bz);
+                }
+            }
+        }
+        if (ON[30] && Math.hypot(x - p.xo, z - p.zo) > 0.05) spark(mc, ParticleTypes.FLAME, x, y + 0.1, z);
+        if (ON[31] && thirdPerson && ticks % 2 == 0) {
+            double a = ticks * 0.2;
+            spark(mc, ParticleTypes.ELECTRIC_SPARK, x + Math.cos(a) * 0.8, y + 1 + Math.sin(a * 0.7) * 0.8, z + Math.sin(a) * 0.8);
+        }
+    }
+
+    static void hatsAndMore(Minecraft mc, boolean thirdPerson) {
+        var p = mc.player;
+        double x = p.getX(), y = p.getY(), z = p.getZ();
+        if (ON[34] && Math.hypot(x - p.xo, z - p.zo) > 0.01 && ticks % 2 == 0) {
+            dust(mc, 0x33CCFF, x + 0.2, y + 0.1, z);
+            dust(mc, 0x33CCFF, x - 0.2, y + 0.1, z);
+        }
+        if (!thirdPerson || ticks % 5 != 0) return;
+        double yaw = Math.toRadians(p.yBodyRot);
+        double fx = -Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = Math.sin(yaw);
+        if (ON[32]) {
+            for (int i = 0; i < 12; i++) {
+                double a = i * Math.PI / 6;
+                dust(mc, 0xFFD700, x + Math.cos(a) * 0.3, y + 1.95, z + Math.sin(a) * 0.3);
+                if (i % 2 == 0) dust(mc, 0xFFD700, x + Math.cos(a) * 0.3, y + 2.1, z + Math.sin(a) * 0.3);
+            }
+        }
+        if (ON[33]) {
+            for (int level = 0; level < 5; level++) {
+                double r = 0.3 - level * 0.06;
+                for (int i = 0; i < 8; i++) {
+                    double a = i * Math.PI / 4;
+                    dust(mc, level % 2 == 0 ? 0xE0404A : 0xFFFFFF, x + Math.cos(a) * r, y + 1.95 + level * 0.13, z + Math.sin(a) * r);
+                }
+            }
+        }
+        if (ON[35]) {
+            for (int side = -1; side <= 1; side += 2) {
+                for (int i = 0; i < 4; i++) {
+                    double out = side * (0.25 + i * 0.07);
+                    dust(mc, 0xAA0000, x + rx * out, y + 1.85 + i * i * 0.04, z + rz * out);
+                }
+            }
+        }
+        if (ON[36]) {
+            for (int row = 0; row < 6; row++) {
+                for (int col = -2; col <= 2; col++) {
+                    double back = 0.25 + row * 0.04;
+                    dust(mc, 0x8246E6, x - fx * back + rx * col * 0.13, y + 1.35 - row * 0.17, z - fz * back + rz * col * 0.13);
+                }
+            }
+        }
+        if (ON[37] && ticks % 20 == 0) spark(mc, ParticleTypes.HEART, x, y + 2.3, z);
+    }
+
+    static void dust(Minecraft mc, int rgb, double x, double y, double z) {
+        spark(mc, new DustParticleOptions(rgb, 0.6f), x, y, z);
+    }
+
+    static void spark(Minecraft mc, ParticleOptions type, double x, double y, double z) {
+        mc.level.addParticle(type, x, y, z, 0, 0, 0);
     }
 
     static int widthOf(int i) { return Math.round((i == 4 ? 64 : i == 25 ? 182 : i == 26 ? 50 : 100) * SIZE[i]); }
@@ -160,7 +256,7 @@ public class ExampleModClient implements ClientModInitializer {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
         for (int i = 0; i < N; i++) {
-            if (!ON[i] || i == 25 || i == 27) continue;
+            if (!ON[i] || i == 25 || i >= 27) continue;
             g.pose().pushMatrix();
             g.pose().translate((float) X[i], (float) Y[i]);
             g.pose().scale(SIZE[i], SIZE[i]);
@@ -407,7 +503,7 @@ public class ExampleModClient implements ClientModInitializer {
         public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
             g.centeredText(font, "Drag to move. Mouse wheel to resize. Esc when done.", width / 2, height / 2, 0xFFFFD700);
             for (int i = 0; i < NAMES.length; i++) {
-                if (ON[i] && i != 27) g.fill(X[i] - 2, Y[i] - 2, X[i] + widthOf(i), Y[i] + heightOf(i), 0x508246E6);
+                if (ON[i] && i < 27) g.fill(X[i] - 2, Y[i] - 2, X[i] + widthOf(i), Y[i] + heightOf(i), 0x508246E6);
             }
             drawHud(g);
             if (ON[25]) g.fill(X[25], Y[25] + Math.round(9 * SIZE[25]), X[25] + widthOf(25), Y[25] + Math.round(14 * SIZE[25]), 0xFFB050E0);
