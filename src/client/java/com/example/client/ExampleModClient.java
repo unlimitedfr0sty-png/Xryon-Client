@@ -9,7 +9,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
@@ -148,44 +147,68 @@ public class ExampleModClient implements ClientModInitializer {
         } catch (Exception e) { System.err.println("MagnetClient could not load: " + e); }
     }
 
+    static boolean in(double mx, double my, int x, int y, int w, int h) {
+        return mx >= x && mx < x + w && my >= y && my < y + h;
+    }
+
+    static void big(GuiGraphicsExtractor g, String text, int x, int y, float size, int c) {
+        g.pose().pushMatrix();
+        g.pose().translate((float) x, (float) y);
+        g.pose().scale(size, size);
+        g.centeredText(Minecraft.getInstance().font, text, 0, 0, c);
+        g.pose().popMatrix();
+    }
+
     static class ModMenu extends Screen {
-        ModMenu() { super(Component.literal("MagnetClient Mod Menu")); }
+        static final String[] CARDS = {"FPS", "Coordinates", "Direction", "Clock", "Keystrokes", "CPS", "Sprint", "Text Boxes", "Snow"};
+        static final String[] ICONS = {"FPS", "XYZ", "N", "12:00", "WASD", "CPS", ">>", "[ ]", "*"};
+        static final String[] SIDE = {"MODS", "HUD", "COLOR"};
+
+        ModMenu() { super(Component.literal("Mod Menu")); }
+
+        private boolean on(int i) { return i < 7 ? ON[i] : i == 7 ? background : snow; }
 
         @Override
-        protected void init() {
-            int left = width / 2 - 155, top = height / 2 - 70;
-            for (int i = 0; i < NAMES.length; i++) {
-                int n = i;
-                addRenderableWidget(Button.builder(label(NAMES[n], ON[n]), b -> {
-                    ON[n] = !ON[n];
-                    if (n == 6 && !ON[n]) minecraft.options.keySprint.setDown(false);
-                    b.setMessage(label(NAMES[n], ON[n]));
-                    save();
-                }).bounds(left + (i % 2) * 160, top + (i / 2) * 24, 150, 20).build());
+        public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
+            int l = width / 2 - 160, t = height / 2 - 105;
+            if (in(e.x(), e.y(), l, t + 66, 40, 22)) minecraft.gui.setScreen(new HudEditor());
+            if (in(e.x(), e.y(), l, t + 92, 40, 22)) { color = (color + 1) % COLORS.length; save(); }
+            for (int i = 0; i < CARDS.length; i++) {
+                if (!in(e.x(), e.y(), l + 50 + (i % 3) * 89, t + 36 + (i / 3) * 57, 84, 52)) continue;
+                if (i < 7) ON[i] = !ON[i];
+                else if (i == 7) background = !background;
+                else snow = !snow;
+                if (i == 6 && !ON[6]) minecraft.options.keySprint.setDown(false);
+                save();
+                return true;
             }
-            add("Text: " + COLOR_NAMES[color], left, top + 106, 100, () -> { color = (color + 1) % COLORS.length; save(); rebuildWidgets(); });
-            add("Boxes: " + (background ? "ON" : "OFF"), left + 105, top + 106, 100, () -> { background = !background; save(); rebuildWidgets(); });
-            add("Snow: " + (snow ? "ON" : "OFF"), left + 210, top + 106, 100, () -> { snow = !snow; save(); rebuildWidgets(); });
-            add("Move HUD (drag and drop)", left, top + 132, 310, () -> minecraft.gui.setScreen(new HudEditor()));
-        }
-
-        private Component label(String name, boolean on) {
-            return Component.literal(name + (on ? "  §aON" : "  §cOFF"));
-        }
-
-        private void add(String name, int x, int y, int w, Runnable action) {
-            addRenderableWidget(Button.builder(Component.literal(name), b -> action.run()).bounds(x, y, w, 20).build());
+            return super.mouseClicked(e, doubleClick);
         }
 
         @Override
         public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
-            int l = width / 2 - 170, t = height / 2 - 105;
-            g.fill(l, t, l + 340, t + 200, 0xF0100C1C);
-            g.fill(l, t, l + 340, t + 28, 0xFF5B2DB0);
-            g.fill(l, t + 28, l + 340, t + 30, 0xFFFFD700);
-            g.centeredText(font, "§lMAGNETCLIENT §r§e* HAPPY 2027 *", width / 2, t + 10, 0xFFFFFFFF);
-            super.extractRenderState(g, mx, my, delta);
-            drawSnow(g, width, height);
+            int l = width / 2 - 160, t = height / 2 - 105;
+            g.fill(l, t, l + 320, t + 210, 0xF0141416);
+            g.fill(l, t, l + 42, t + 210, 0xFF0C0C0E);
+            big(g, "§lM", l + 21, t + 10, 2, 0xFFFFFFFF);
+            for (int i = 0; i < SIDE.length; i++) {
+                int y = t + 40 + i * 26;
+                if (i == 0 || in(mx, my, l, y, 40, 22)) g.fill(l + 3, y, l + 39, y + 22, 0xFFC8323C);
+                g.centeredText(font, SIDE[i], l + 21, y + 7, 0xFFFFFFFF);
+            }
+            g.fill(l + 50, t + 8, l + 130, t + 28, 0xFFC8323C);
+            g.centeredText(font, "§lMod Menu", l + 90, t + 14, 0xFFFFFFFF);
+            g.text(font, "Color: " + COLOR_NAMES[color], l + 220, t + 14, COLORS[color], true);
+            for (int i = 0; i < CARDS.length; i++) {
+                int x = l + 50 + (i % 3) * 89, y = t + 36 + (i / 3) * 57;
+                g.fill(x, y, x + 84, y + 52, in(mx, my, x, y, 84, 52) ? 0xFF33333A : 0xFF222226);
+                big(g, ICONS[i], x + 42, y + 7, 1.5f, 0xFFDDDDDD);
+                g.text(font, CARDS[i], x + 4, y + 39, 0xFFFFFFFF, false);
+                int sx = x + 64;
+                g.fill(sx, y + 26, sx + 16, y + 34, on(i) ? 0xFFE0404A : 0xFF55555C);
+                int knob = on(i) ? sx + 9 : sx + 1;
+                g.fill(knob, y + 27, knob + 6, y + 33, 0xFFFFFFFF);
+            }
         }
     }
 
@@ -235,33 +258,38 @@ public class ExampleModClient implements ClientModInitializer {
     static class MainMenu extends Screen {
         MainMenu() { super(Component.literal("MagnetClient")); }
 
-        @Override
-        protected void init() {
-            add("Singleplayer", 0, () -> minecraft.gui.setScreen(new SelectWorldScreen(this)));
-            add("Multiplayer", 1, () -> minecraft.gui.setScreen(new JoinMultiplayerScreen(this)));
-            add("Quit Game", 2, () -> minecraft.stop());
+        private void button(GuiGraphicsExtractor g, String name, int y, int c, int mx, int my) {
+            int x = width / 2 - 65;
+            g.fill(x, y, x + 130, y + 22, in(mx, my, x, y, 130, 22) ? 0xFF5A2D6E : c);
+            g.centeredText(font, name, width / 2, y + 7, 0xFFFFFFFF);
         }
 
-        private void add(String name, int row, Runnable action) {
-            addRenderableWidget(Button.builder(Component.literal(name), b -> action.run())
-                .bounds(width / 2 - 100, height / 2 - 5 + row * 26, 200, 22).build());
+        @Override
+        public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
+            int x = width / 2 - 65, t = height / 2 - 25;
+            if (in(e.x(), e.y(), x, t, 130, 22)) minecraft.gui.setScreen(new SelectWorldScreen(this));
+            else if (in(e.x(), e.y(), x, t + 27, 130, 22)) minecraft.gui.setScreen(new JoinMultiplayerScreen(this));
+            else if (in(e.x(), e.y(), x, t + 54, 130, 22)) minecraft.gui.setScreen(new ModMenu());
+            else if (in(e.x(), e.y(), x, height - 40, 130, 22)) minecraft.stop();
+            else return super.mouseClicked(e, doubleClick);
+            return true;
         }
 
         @Override
         public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
-            for (int i = 0; i < 16; i++) {
-                g.fill(0, i * height / 16, width, (i + 1) * height / 16, 0xFF000000 | ((6 + i * 3) << 16) | ((4 + i) << 8) | (24 + i * 6));
-            }
-            drawFireworks(g, width, height);
-            g.pose().pushMatrix();
-            g.pose().translate(width / 2f, height / 2f - 70);
-            g.pose().scale(3, 3);
-            g.centeredText(font, "§lMAGNET", 0, 0, 0xFFFFFFFF);
-            g.pose().popMatrix();
-            g.centeredText(font, "* HAPPY NEW YEAR 2027 *", width / 2, height / 2 - 35, 0xFFFFD700);
-            g.fill(width / 2 - 110, height / 2 - 14, width / 2 + 110, height / 2 + 80, 0x80000000);
-            super.extractRenderState(g, mx, my, delta);
+            g.fill(0, 0, width, height, 0xFF121214);
             drawSnow(g, width, height);
+            String user = minecraft.getUser().getName();
+            g.fill(width - font.width(user) - 20, 8, width - 8, 26, 0xFF1E1E22);
+            g.text(font, user, width - font.width(user) - 14, 13, 0xFFFFFFFF, false);
+            big(g, "§lM", width / 2, height / 2 - 88, 4, 0xFFFFFFFF);
+            g.centeredText(font, "§lMAGNET §rCLIENT", width / 2, height / 2 - 45, 0xFFFFFFFF);
+            int t = height / 2 - 25;
+            button(g, "Singleplayer", t, 0xFF1E1E22, mx, my);
+            button(g, "Multiplayer", t + 27, 0xFF1E1E22, mx, my);
+            button(g, "Mod Menu", t + 54, 0xFFB030C0, mx, my);
+            button(g, "§dQUIT GAME", height - 40, 0xFF2A1430, mx, my);
+            g.text(font, "Happy New Year 2027", 6, height - 14, 0xFFFFD700, false);
         }
     }
 }
