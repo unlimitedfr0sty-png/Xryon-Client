@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -16,6 +17,7 @@ import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EquipmentSlot;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -25,7 +27,7 @@ import java.util.Properties;
 public class ExampleModClient implements ClientModInitializer {
     static final String[] NAMES = {"FPS", "Coordinates", "Direction", "Clock", "Keystrokes", "CPS", "Sprint",
         "Date", "Speed", "Health", "Food", "Saturation", "Armor", "XP Level", "Held Item", "Durability",
-        "Ping", "Server IP", "Memory", "World Day", "Play Time", "Yaw Pitch", "Air", "Players", "Sneak"};
+        "Ping", "Server IP", "Memory", "World Day", "Play Time", "Yaw Pitch", "Air", "Players", "Sneak", "Boss Bar", "Armor HUD", "Crosshair"};
     static final String[] EXTRAS = {"Text Boxes", "Snow", "VSync", "Shadows", "Bobbing", "Full Bright"};
     static final int N = NAMES.length;
     static final boolean[] ON = new boolean[N];
@@ -38,13 +40,18 @@ public class ExampleModClient implements ClientModInitializer {
             Y[i] = i < 7 ? 5 + i * 14 : i < 16 ? 5 + (i - 7) * 14 : 5 + (i - 16) * 14;
             SIZE[i] = 1;
         }
-        ON[0] = ON[1] = ON[3] = ON[4] = ON[5] = true;
+        ON[0] = ON[1] = ON[3] = ON[4] = ON[5] = ON[25] = true;
+        X[25] = -1; Y[25] = 2;
+        X[26] = 5; Y[26] = 150;
+        X[27] = -100; Y[27] = -100;
         Y[4] = 70;
     }
     static final String[] COLOR_NAMES = {"White", "Gold", "Aqua", "Pink", "Green"};
     static final int[] COLORS = {0xFFFFFFFF, 0xFFFFD700, 0xFF55FFFF, 0xFFFF77DD, 0xFF55FF77};
     static int color = 1;
     static boolean background = true, snow = true;
+    static final String[] STYLES = {"Cross", "Dot", "Box", "T-Shape"};
+    static int crossStyle = 0, crossLength = 5, crossGap = 2, crossThick = 1, crossColor = 4;
     static final ArrayDeque<Long> CLICKS = new ArrayDeque<>();
     static boolean wasAttacking;
 
@@ -67,10 +74,53 @@ public class ExampleModClient implements ClientModInitializer {
         });
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("myclient", "hud"), (g, delta) -> drawHud(g));
+
+        HudElementRegistry.replaceElement(VanillaHudElements.BOSS_BAR, original -> (g, delta) -> {
+            if (X[25] < 0) X[25] = g.guiWidth() / 2 - 91;
+            if (!ON[25]) return;
+            g.pose().pushMatrix();
+            g.pose().translate((float) X[25], (float) Y[25]);
+            g.pose().scale(SIZE[25], SIZE[25]);
+            g.pose().translate(91 - g.guiWidth() / 2f, -2f);
+            original.extractRenderState(g, delta);
+            g.pose().popMatrix();
+        });
+
+        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, original -> (g, delta) -> {
+            if (!ON[27]) original.extractRenderState(g, delta);
+            else if (Minecraft.getInstance().options.getCameraType().isFirstPerson()) drawCrosshair(g, g.guiWidth() / 2, g.guiHeight() / 2);
+        });
     }
 
-    static int widthOf(int i) { return Math.round((i == 4 ? 64 : 100) * SIZE[i]); }
-    static int heightOf(int i) { return Math.round((i == 4 ? 74 : 12) * SIZE[i]); }
+    static int widthOf(int i) { return Math.round((i == 4 ? 64 : i == 25 ? 182 : i == 26 ? 50 : 100) * SIZE[i]); }
+    static int heightOf(int i) { return Math.round((i == 4 ? 74 : i == 25 ? 18 : i == 26 ? 72 : 12) * SIZE[i]); }
+
+    static void drawArmor(GuiGraphicsExtractor g, Minecraft mc) {
+        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+        for (int i = 0; i < slots.length; i++) {
+            var stack = mc.player.getItemBySlot(slots[i]);
+            if (stack.isEmpty()) continue;
+            g.item(stack, 0, i * 18);
+            if (stack.isDamageableItem()) g.text(mc.font, "" + (stack.getMaxDamage() - stack.getDamageValue()), 20, i * 18 + 4, COLORS[color], true);
+        }
+    }
+
+    static void drawCrosshair(GuiGraphicsExtractor g, int x, int y) {
+        int c = COLORS[crossColor], len = crossLength, gap = crossGap, w = crossThick;
+        if (crossStyle == 1) { g.fill(x - w, y - w, x + w, y + w, c); return; }
+        if (crossStyle == 2) {
+            int r = gap + len;
+            g.fill(x - r, y - r, x + r, y - r + w, c);
+            g.fill(x - r, y + r - w, x + r, y + r, c);
+            g.fill(x - r, y - r, x - r + w, y + r, c);
+            g.fill(x + r - w, y - r, x + r, y + r, c);
+            return;
+        }
+        g.fill(x - gap - len, y, x - gap, y + w, c);
+        g.fill(x + gap + w, y, x + gap + w + len, y + w, c);
+        g.fill(x, y + gap + w, x + w, y + gap + w + len, c);
+        if (crossStyle == 0) g.fill(x, y - gap - len, x + w, y - gap, c);
+    }
 
     static String text(Minecraft mc, int i) {
         var p = mc.player;
@@ -110,11 +160,12 @@ public class ExampleModClient implements ClientModInitializer {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
         for (int i = 0; i < N; i++) {
-            if (!ON[i]) continue;
+            if (!ON[i] || i == 25 || i == 27) continue;
             g.pose().pushMatrix();
             g.pose().translate((float) X[i], (float) Y[i]);
             g.pose().scale(SIZE[i], SIZE[i]);
             if (i == 4) drawKeys(g, mc, 0, 0);
+            else if (i == 26) drawArmor(g, mc);
             else {
                 String t = text(mc, i);
                 if (background) g.fill(-2, -2, mc.font.width(t) + 2, 10, 0x90000000);
@@ -173,6 +224,7 @@ public class ExampleModClient implements ClientModInitializer {
     static void save() {
         Properties p = new Properties();
         for (int i = 0; i < NAMES.length; i++) p.setProperty("mod" + i, ON[i] + "," + X[i] + "," + Y[i] + "," + SIZE[i]);
+        p.setProperty("cross", crossStyle + "," + crossLength + "," + crossGap + "," + crossThick + "," + crossColor);
         p.setProperty("style", color + "," + background + "," + snow);
         try (var out = Files.newOutputStream(file())) { p.store(out, "MagnetClient"); }
         catch (Exception e) { System.err.println("MagnetClient could not save: " + e); }
@@ -190,6 +242,12 @@ public class ExampleModClient implements ClientModInitializer {
                 Y[i] = Integer.parseInt(v[2]);
                 if (v.length > 3) SIZE[i] = Float.parseFloat(v[3]);
             }
+            String[] c = p.getProperty("cross", "0,5,2,1,4").split(",");
+            crossStyle = Integer.parseInt(c[0]);
+            crossLength = Integer.parseInt(c[1]);
+            crossGap = Integer.parseInt(c[2]);
+            crossThick = Integer.parseInt(c[3]);
+            crossColor = Integer.parseInt(c[4]);
             String[] s = p.getProperty("style", "1,true,true").split(",");
             color = Integer.parseInt(s[0]) % COLORS.length;
             background = Boolean.parseBoolean(s[1]);
@@ -255,6 +313,7 @@ public class ExampleModClient implements ClientModInitializer {
             if (in(e.x(), e.y(), l, t + 40, 40, 22)) return true;
             if (in(e.x(), e.y(), l, t + 66, 40, 22)) { minecraft.gui.setScreen(new HudEditor()); return true; }
             if (in(e.x(), e.y(), l, t + 92, 40, 22)) { color = (color + 1) % COLORS.length; save(); return true; }
+            if (in(e.x(), e.y(), l, t + 118, 40, 22)) { minecraft.gui.setScreen(new CrosshairEditor()); return true; }
             if (in(e.x(), e.y(), l + 140, t + 8, 20, 20)) page = (page + pages() - 1) % pages();
             if (in(e.x(), e.y(), l + 190, t + 8, 20, 20)) page = (page + 1) % pages();
             for (int k = 0; k < 9 && page * 9 + k < count(); k++) {
@@ -272,7 +331,7 @@ public class ExampleModClient implements ClientModInitializer {
             g.fill(l, t, l + 320, t + 210, 0xF0141416);
             g.fill(l, t, l + 42, t + 210, 0xFF0C0C0E);
             big(g, "§lM", l + 21, t + 10, 2, 0xFFFFFFFF);
-            String[] side = {"MODS", "HUD", "COLOR"};
+            String[] side = {"MODS", "HUD", "COLOR", "AIM"};
             for (int i = 0; i < side.length; i++) {
                 int y = t + 40 + i * 26;
                 if (i == 0 || in(mx, my, l, y, 40, 22)) g.fill(l + 3, y, l + 39, y + 22, 0xFFC8323C);
@@ -348,9 +407,48 @@ public class ExampleModClient implements ClientModInitializer {
         public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
             g.centeredText(font, "Drag to move. Mouse wheel to resize. Esc when done.", width / 2, height / 2, 0xFFFFD700);
             for (int i = 0; i < NAMES.length; i++) {
-                if (ON[i]) g.fill(X[i] - 2, Y[i] - 2, X[i] + widthOf(i), Y[i] + heightOf(i), 0x508246E6);
+                if (ON[i] && i != 27) g.fill(X[i] - 2, Y[i] - 2, X[i] + widthOf(i), Y[i] + heightOf(i), 0x508246E6);
             }
             drawHud(g);
+            if (ON[25]) g.fill(X[25], Y[25] + Math.round(9 * SIZE[25]), X[25] + widthOf(25), Y[25] + Math.round(14 * SIZE[25]), 0xFFB050E0);
+        }
+    }
+
+    static class CrosshairEditor extends Screen {
+        CrosshairEditor() { super(Component.literal("Crosshair Editor")); }
+
+        private String[] rows() {
+            return new String[] {"Custom: " + (ON[27] ? "ON" : "OFF"), "Style: " + STYLES[crossStyle], "Length: " + crossLength,
+                "Gap: " + crossGap, "Thickness: " + crossThick, "Color: " + COLOR_NAMES[crossColor]};
+        }
+
+        @Override
+        public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
+            for (int i = 0; i < 6; i++) {
+                if (!in(e.x(), e.y(), width / 2 - 70, height / 2 - 40 + i * 22, 140, 20)) continue;
+                if (i == 0) ON[27] = !ON[27];
+                if (i == 1) crossStyle = (crossStyle + 1) % STYLES.length;
+                if (i == 2) crossLength = crossLength % 12 + 1;
+                if (i == 3) crossGap = (crossGap + 1) % 8;
+                if (i == 4) crossThick = crossThick % 4 + 1;
+                if (i == 5) crossColor = (crossColor + 1) % COLORS.length;
+                save();
+                return true;
+            }
+            return super.mouseClicked(e, doubleClick);
+        }
+
+        @Override
+        public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+            g.fill(width / 2 - 90, height / 2 - 100, width / 2 + 90, height / 2 + 100, 0xF0141416);
+            g.centeredText(font, "Crosshair (click to change)", width / 2, height / 2 - 92, 0xFFFFFFFF);
+            drawCrosshair(g, width / 2, height / 2 - 62);
+            String[] rows = rows();
+            for (int i = 0; i < rows.length; i++) {
+                int y = height / 2 - 40 + i * 22;
+                g.fill(width / 2 - 70, y, width / 2 + 70, y + 20, in(mx, my, width / 2 - 70, y, 140, 20) ? 0xFFC8323C : 0xFF222226);
+                g.centeredText(font, rows[i], width / 2, y + 6, 0xFFFFFFFF);
+            }
         }
     }
 
