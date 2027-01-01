@@ -7,6 +7,21 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -15,7 +30,6 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -64,6 +78,9 @@ public class ExampleModClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         load();
+        LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
+            if (renderer instanceof AvatarRenderer<?> avatar) helper.register(new CosmeticLayer(avatar));
+        });
         KeyMapping key = KeyMappingHelper.registerKeyMapping(new KeyMapping(
             "Open MagnetClient Menu", InputConstants.Type.KEYBOARD, InputConstants.KEY_RSHIFT,
             KeyMapping.Category.register(Identifier.fromNamespaceAndPath("myclient", "main"))));
@@ -105,87 +122,89 @@ public class ExampleModClient implements ClientModInitializer {
         var p = mc.player;
         if (p == null || mc.level == null || mc.isPaused()) return;
         ticks++;
-        boolean thirdPerson = !mc.options.getCameraType().isFirstPerson();
         double x = p.getX(), y = p.getY(), z = p.getZ();
-        hatsAndMore(mc, thirdPerson);
-        if (ON[28] && thirdPerson && ticks % 3 == 0) {
-            for (int i = 0; i < 10; i++) {
-                double a = i * Math.PI / 5 + ticks * 0.05;
-                spark(mc, ParticleTypes.WAX_ON, x + Math.cos(a) * 0.35, y + 2.15, z + Math.sin(a) * 0.35);
-            }
-        }
-        if (ON[29] && thirdPerson && ticks % 4 == 0) {
-            double yaw = Math.toRadians(p.yBodyRot);
-            double fx = -Math.sin(yaw), fz = Math.cos(yaw);
-            double flap = 1 + Math.sin(ticks * 0.2) * 0.15;
-            for (int side = -1; side <= 1; side += 2) {
-                for (int i = 1; i <= 7; i++) {
-                    double out = side * i * 0.14 * flap;
-                    double bx = x - fx * 0.3 + Math.cos(yaw) * out, bz = z - fz * 0.3 + Math.sin(yaw) * out;
-                    double top = y + 1.2 + Math.sin(i * 0.45) * 0.55;
-                    spark(mc, ParticleTypes.END_ROD, bx, top, bz);
-                    spark(mc, ParticleTypes.END_ROD, bx, top - 0.5 + i * 0.03, bz);
-                }
-            }
-        }
         if (ON[30] && Math.hypot(x - p.xo, z - p.zo) > 0.05) spark(mc, ParticleTypes.FLAME, x, y + 0.1, z);
-        if (ON[31] && thirdPerson && ticks % 2 == 0) {
+        if (ON[31] && !mc.options.getCameraType().isFirstPerson() && ticks % 2 == 0) {
             double a = ticks * 0.2;
             spark(mc, ParticleTypes.ELECTRIC_SPARK, x + Math.cos(a) * 0.8, y + 1 + Math.sin(a * 0.7) * 0.8, z + Math.sin(a) * 0.8);
-        }
-    }
-
-    static void hatsAndMore(Minecraft mc, boolean thirdPerson) {
-        var p = mc.player;
-        double x = p.getX(), y = p.getY(), z = p.getZ();
-        if (ON[34] && Math.hypot(x - p.xo, z - p.zo) > 0.01 && ticks % 2 == 0) {
-            dust(mc, 0x33CCFF, x + 0.2, y + 0.1, z);
-            dust(mc, 0x33CCFF, x - 0.2, y + 0.1, z);
-        }
-        if (!thirdPerson || ticks % 5 != 0) return;
-        double yaw = Math.toRadians(p.yBodyRot);
-        double fx = -Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = Math.sin(yaw);
-        if (ON[32]) {
-            for (int i = 0; i < 12; i++) {
-                double a = i * Math.PI / 6;
-                dust(mc, 0xFFD700, x + Math.cos(a) * 0.3, y + 1.95, z + Math.sin(a) * 0.3);
-                if (i % 2 == 0) dust(mc, 0xFFD700, x + Math.cos(a) * 0.3, y + 2.1, z + Math.sin(a) * 0.3);
-            }
-        }
-        if (ON[33]) {
-            for (int level = 0; level < 5; level++) {
-                double r = 0.3 - level * 0.06;
-                for (int i = 0; i < 8; i++) {
-                    double a = i * Math.PI / 4;
-                    dust(mc, level % 2 == 0 ? 0xE0404A : 0xFFFFFF, x + Math.cos(a) * r, y + 1.95 + level * 0.13, z + Math.sin(a) * r);
-                }
-            }
-        }
-        if (ON[35]) {
-            for (int side = -1; side <= 1; side += 2) {
-                for (int i = 0; i < 4; i++) {
-                    double out = side * (0.25 + i * 0.07);
-                    dust(mc, 0xAA0000, x + rx * out, y + 1.85 + i * i * 0.04, z + rz * out);
-                }
-            }
-        }
-        if (ON[36]) {
-            for (int row = 0; row < 6; row++) {
-                for (int col = -2; col <= 2; col++) {
-                    double back = 0.25 + row * 0.04;
-                    dust(mc, 0x8246E6, x - fx * back + rx * col * 0.13, y + 1.35 - row * 0.17, z - fz * back + rz * col * 0.13);
-                }
-            }
         }
         if (ON[37] && ticks % 20 == 0) spark(mc, ParticleTypes.HEART, x, y + 2.3, z);
     }
 
-    static void dust(Minecraft mc, int rgb, double x, double y, double z) {
-        spark(mc, new DustParticleOptions(rgb, 0.6f), x, y, z);
-    }
-
     static void spark(Minecraft mc, ParticleOptions type, double x, double y, double z) {
         mc.level.addParticle(type, x, y, z, 0, 0, 0);
+    }
+
+    // Each box is {x, y, z, width, height, depth} in pixels
+    static ModelPart boxes(float[]... list) {
+        CubeListBuilder cubes = CubeListBuilder.create().texOffs(0, 0);
+        for (float[] b : list) cubes.addBox(b[0], b[1], b[2], b[3], b[4], b[5]);
+        MeshDefinition mesh = new MeshDefinition();
+        mesh.getRoot().addOrReplaceChild("main", cubes, PartPose.ZERO);
+        return LayerDefinition.create(mesh, 16, 16).bakeRoot();
+    }
+
+    static float[] box(float x, float y, float z, float w, float h, float d) {
+        return new float[] {x, y, z, w, h, d};
+    }
+
+    static class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
+        private final ModelPart halo = boxes(box(-4, -13, -4, 8, 1, 1), box(-4, -13, 3, 8, 1, 1), box(-4, -13, -3, 1, 1, 6), box(3, -13, -3, 1, 1, 6));
+        private final ModelPart crown = boxes(box(-4.5f, -10, -4.5f, 9, 2, 1), box(-4.5f, -10, 3.5f, 9, 2, 1), box(-4.5f, -10, -3.5f, 1, 2, 7), box(3.5f, -10, -3.5f, 1, 2, 7),
+            box(-4.5f, -12, -4.5f, 1, 2, 1), box(3.5f, -12, -4.5f, 1, 2, 1), box(-4.5f, -12, 3.5f, 1, 2, 1), box(3.5f, -12, 3.5f, 1, 2, 1), box(-0.5f, -12, -4.5f, 1, 2, 1));
+        private final ModelPart hat = boxes(box(-4, -10, -4, 8, 2, 8), box(-3, -12, -3, 6, 2, 6), box(-2, -14, -2, 4, 2, 4), box(-1, -16, -1, 2, 2, 2));
+        private final ModelPart pom = boxes(box(-1.5f, -18, -1.5f, 3, 2, 3));
+        private final ModelPart horns = boxes(box(-6, -8, -1, 2, 2, 2), box(-7, -11, -1, 2, 3, 2), box(4, -8, -1, 2, 2, 2), box(5, -11, -1, 2, 3, 2));
+        private final ModelPart boot = boxes(box(-2.5f, 8, -2.5f, 5, 4.5f, 5));
+        private final ModelPart cape = boxes(box(-5, 0, 2.5f, 10, 15, 1));
+        private final ModelPart leftWing = boxes(box(0, -1, 0, 4, 10, 1), box(4, -4, 0, 4, 11, 1), box(8, -6, 0, 4, 9, 1), box(12, -6, 0, 3, 5, 1));
+        private final ModelPart rightWing = boxes(box(-4, -1, 0, 4, 10, 1), box(-8, -4, 0, 4, 11, 1), box(-12, -6, 0, 4, 9, 1), box(-15, -6, 0, 3, 5, 1));
+
+        CosmeticLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) { super(parent); }
+
+        private void draw(ModelPart part, String block, PoseStack pose, SubmitNodeCollector collector, int light) {
+            collector.submitModelPart(part, pose, RenderTypes.entityCutout(Identifier.withDefaultNamespace("textures/block/" + block + ".png")),
+                light, OverlayTexture.NO_OVERLAY, null);
+        }
+
+        private void on(ModelPart body, PoseStack pose, Runnable action) {
+            pose.pushPose();
+            body.translateAndRotate(pose);
+            action.run();
+            pose.popPose();
+        }
+
+        @Override
+        public void submit(PoseStack pose, SubmitNodeCollector c, int light, AvatarRenderState state, float yRot, float xRot) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || state.id != mc.player.getId() || state.isInvisible) return;
+            PlayerModel model = getParentModel();
+            on(model.head, pose, () -> {
+                if (ON[28]) draw(halo, "glowstone", pose, c, 15728880);
+                if (ON[32]) draw(crown, "gold_block", pose, c, light);
+                if (ON[33]) {
+                    draw(hat, "red_wool", pose, c, light);
+                    draw(pom, "white_wool", pose, c, light);
+                }
+                if (ON[35]) draw(horns, "redstone_block", pose, c, light);
+            });
+            on(model.body, pose, () -> {
+                if (ON[29]) {
+                    float flap = 0.5f + (float) Math.sin(System.currentTimeMillis() / 250.0) * 0.25f;
+                    leftWing.setPos(1, 2, 2.5f);
+                    rightWing.setPos(-1, 2, 2.5f);
+                    leftWing.yRot = -flap;
+                    rightWing.yRot = flap;
+                    draw(leftWing, "quartz_block_side", pose, c, light);
+                    draw(rightWing, "quartz_block_side", pose, c, light);
+                }
+                if (ON[36]) draw(cape, "purple_wool", pose, c, light);
+            });
+            if (ON[34]) {
+                on(model.rightLeg, pose, () -> draw(boot, "diamond_block", pose, c, light));
+                on(model.leftLeg, pose, () -> draw(boot, "diamond_block", pose, c, light));
+            }
+        }
     }
 
     static int widthOf(int i) { return Math.round((i == 4 ? 64 : i == 25 ? 182 : i == 26 ? 50 : 100) * SIZE[i]); }
