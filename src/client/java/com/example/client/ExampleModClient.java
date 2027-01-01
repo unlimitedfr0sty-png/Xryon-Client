@@ -46,7 +46,8 @@ public class ExampleModClient implements ClientModInitializer {
         "Date", "Speed", "Health", "Food", "Saturation", "Armor", "XP Level", "Held Item", "Durability",
         "Ping", "Server IP", "Memory", "World Day", "Play Time", "Yaw Pitch", "Air", "Players", "Sneak", "Boss Bar", "Armor HUD", "Crosshair",
         "Halo", "Wings", "Trail", "Aura",
-        "Crown", "Party Hat", "Horns", "Boots", "Cape", "Hearts"};
+        "Crown", "Party Hat", "Horns", "Boots", "Cape", "Hearts",
+        "Santa Pet", "Robot Pet", "Dragon Wings", "Rainbow Cape"};
     static final String[] EXTRAS = {"Text Boxes", "Snow", "VSync", "Shadows", "Bobbing", "Full Bright"};
     static final int N = NAMES.length;
     static final boolean[] ON = new boolean[N];
@@ -156,11 +157,49 @@ public class ExampleModClient implements ClientModInitializer {
         private final ModelPart pom = boxes(box(-1.5f, -18, -1.5f, 3, 2, 3));
         private final ModelPart horns = boxes(box(-6, -8, -1, 2, 2, 2), box(-7, -11, -1, 2, 3, 2), box(4, -8, -1, 2, 2, 2), box(5, -11, -1, 2, 3, 2));
         private final ModelPart boot = boxes(box(-2.5f, 8, -2.5f, 5, 4.5f, 5));
-        private final ModelPart cape = boxes(box(-5, 0, 2.5f, 10, 15, 1));
         private final ModelPart leftWing = boxes(box(0, -1, 0, 4, 10, 1), box(4, -4, 0, 4, 11, 1), box(8, -6, 0, 4, 9, 1), box(12, -6, 0, 3, 5, 1));
         private final ModelPart rightWing = boxes(box(-4, -1, 0, 4, 10, 1), box(-8, -4, 0, 4, 11, 1), box(-12, -6, 0, 4, 9, 1), box(-15, -6, 0, 3, 5, 1));
 
-        CosmeticLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) { super(parent); }
+        private final ModelPart santaRed = boxes(box(-2.5f, -8, -2.5f, 5, 2, 5), box(-1.5f, -10, -1.5f, 3, 2, 3), box(-2, -1, -1.5f, 4, 4, 3));
+        private final ModelPart santaWhite = boxes(box(-0.5f, -11, -0.5f, 1, 1, 1), box(-2.5f, -3, -3, 5, 3, 1), box(-3, -6.5f, -3, 6, 1, 6));
+        private final ModelPart santaSkin = boxes(box(-2, -6, -2, 4, 5, 4));
+        private final ModelPart santaDark = boxes(box(-2, 3, -1, 1.5f, 2, 2), box(0.5f, 3, -1, 1.5f, 2, 2), box(-1.5f, -5, -2.2f, 1, 1, 1), box(0.5f, -5, -2.2f, 1, 1, 1));
+        private final ModelPart botWhite = boxes(box(-3, -7, -3, 6, 6, 6), box(-2, -1, -1.5f, 4, 4, 3), box(-3.5f, 0, -1, 1.5f, 3, 2), box(2, 0, -1, 1.5f, 3, 2));
+        private final ModelPart botDark = boxes(box(-2.5f, -6, -3.2f, 5, 4, 1), box(-1.5f, 3, -1, 1, 2, 2), box(0.5f, 3, -1, 1, 2, 2));
+        private final ModelPart botEyes = boxes(box(-1.8f, -5, -3.4f, 1.2f, 1.2f, 1), box(0.6f, -5, -3.4f, 1.2f, 1.2f, 1));
+        private final ModelPart leftSkin = boxes(box(0, -1, 0, 4, 9, 0.5f), box(4, -3, 0, 4, 12, 0.5f), box(8, -5, 0, 4, 10, 0.5f), box(12, -5, 0, 4, 13, 0.5f));
+        private final ModelPart rightSkin = boxes(box(-4, -1, 0, 4, 9, 0.5f), box(-8, -3, 0, 4, 12, 0.5f), box(-12, -5, 0, 4, 10, 0.5f), box(-16, -5, 0, 4, 13, 0.5f));
+        private final ModelPart leftBone = boxes(box(0, -2, -0.2f, 4, 2, 1), box(4, -4, -0.2f, 4, 2, 1), box(8, -6, -0.2f, 9, 2, 1));
+        private final ModelPart rightBone = boxes(box(-4, -2, -0.2f, 4, 2, 1), box(-8, -4, -0.2f, 4, 2, 1), box(-17, -6, -0.2f, 9, 2, 1));
+        private final ModelPart[] strips = new ModelPart[6];
+        private static final String[] RAINBOW = {"red_wool", "orange_wool", "yellow_wool", "lime_wool", "light_blue_wool", "purple_wool"};
+
+        private void extras(PoseStack pose, SubmitNodeCollector c, int light) {
+            double time = System.currentTimeMillis() / 300.0;
+            if (ON[38]) {
+                for (ModelPart part : new ModelPart[] {santaRed, santaWhite, santaSkin, santaDark}) {
+                    part.setPos(15, -4 + (float) Math.sin(time) * 2, 3);
+                    part.yRot = (float) Math.sin(time * 0.5) * 0.4f;
+                }
+                draw(santaRed, "red_wool", pose, c, light);
+                draw(santaWhite, "white_wool", pose, c, light);
+                draw(santaSkin, "birch_planks", pose, c, light);
+                draw(santaDark, "black_wool", pose, c, light);
+            }
+            if (ON[39]) {
+                for (ModelPart part : new ModelPart[] {botWhite, botDark, botEyes}) {
+                    part.setPos(-15, -4 + (float) Math.cos(time) * 2, 3);
+                    part.yRot = (float) Math.cos(time * 0.5) * 0.4f;
+                }
+                draw(botWhite, "quartz_block_side", pose, c, light);
+                draw(botDark, "black_wool", pose, c, light);
+                draw(botEyes, "glowstone", pose, c, 15728880);
+            }
+        }
+
+        CosmeticLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) { super(parent);
+            for (int i = 0; i < strips.length; i++) strips[i] = boxes(box(-5, 0, 0, 10, 2.6f, 0.8f));
+        }
 
         private void draw(ModelPart part, String block, PoseStack pose, SubmitNodeCollector collector, int light) {
             collector.submitModelPart(part, pose, RenderTypes.entityCutout(Identifier.withDefaultNamespace("textures/block/" + block + ".png")),
@@ -198,8 +237,25 @@ public class ExampleModClient implements ClientModInitializer {
                     draw(leftWing, "quartz_block_side", pose, c, light);
                     draw(rightWing, "quartz_block_side", pose, c, light);
                 }
-                if (ON[36]) draw(cape, "purple_wool", pose, c, light);
+                if (ON[36] || ON[41]) {
+                    double time = System.currentTimeMillis() / 200.0;
+                    for (int i = 0; i < strips.length; i++) {
+                        strips[i].setPos(0, i * 2.5f, 2.6f + i * 0.5f + (float) Math.sin(time - i * 0.8) * i * 0.35f);
+                        String color = ON[41] ? RAINBOW[(i + (int) (time / 2)) % RAINBOW.length] : "purple_wool";
+                        draw(strips[i], color, pose, c, light);
+                    }
+                }
+                if (ON[40]) {
+                    float flap = 0.55f + (float) Math.sin(System.currentTimeMillis() / 220.0) * 0.35f;
+                    for (ModelPart part : new ModelPart[] {leftSkin, leftBone}) { part.setPos(1, 2, 2.5f); part.yRot = -flap; }
+                    for (ModelPart part : new ModelPart[] {rightSkin, rightBone}) { part.setPos(-1, 2, 2.5f); part.yRot = flap; }
+                    draw(leftSkin, "light_blue_wool", pose, c, light);
+                    draw(rightSkin, "light_blue_wool", pose, c, light);
+                    draw(leftBone, "blue_wool", pose, c, light);
+                    draw(rightBone, "blue_wool", pose, c, light);
+                }
             });
+            extras(pose, c, light);
             if (ON[34]) {
                 on(model.rightLeg, pose, () -> draw(boot, "diamond_block", pose, c, light));
                 on(model.leftLeg, pose, () -> draw(boot, "diamond_block", pose, c, light));
@@ -387,7 +443,8 @@ public class ExampleModClient implements ClientModInitializer {
 
         ModMenu() { super(Component.literal("Mod Menu")); }
 
-        private int count() { return N + EXTRAS.length; }
+        private int count() { return 28 + EXTRAS.length; }
+        private int item(int slot) { return slot < 28 ? slot : N + slot - 28; }
         private int pages() { return (count() + 8) / 9; }
 
         private boolean on(int i) {
@@ -429,11 +486,12 @@ public class ExampleModClient implements ClientModInitializer {
             if (in(e.x(), e.y(), l, t + 66, 40, 22)) { minecraft.gui.setScreen(new HudEditor()); return true; }
             if (in(e.x(), e.y(), l, t + 92, 40, 22)) { color = (color + 1) % COLORS.length; save(); return true; }
             if (in(e.x(), e.y(), l, t + 118, 40, 22)) { minecraft.gui.setScreen(new CrosshairEditor()); return true; }
+            if (in(e.x(), e.y(), l, t + 144, 40, 22)) { minecraft.gui.setScreen(new CosmeticsMenu()); return true; }
             if (in(e.x(), e.y(), l + 140, t + 8, 20, 20)) page = (page + pages() - 1) % pages();
             if (in(e.x(), e.y(), l + 190, t + 8, 20, 20)) page = (page + 1) % pages();
             for (int k = 0; k < 9 && page * 9 + k < count(); k++) {
                 if (in(e.x(), e.y(), l + 50 + (k % 3) * 89, t + 36 + (k / 3) * 57, 84, 52)) {
-                    toggle(page * 9 + k);
+                    toggle(item(page * 9 + k));
                     return true;
                 }
             }
@@ -446,7 +504,7 @@ public class ExampleModClient implements ClientModInitializer {
             g.fill(l, t, l + 320, t + 210, 0xF0141416);
             g.fill(l, t, l + 42, t + 210, 0xFF0C0C0E);
             big(g, "§lM", l + 21, t + 10, 2, 0xFFFFFFFF);
-            String[] side = {"MODS", "HUD", "COLOR", "AIM"};
+            String[] side = {"MODS", "HUD", "COLOR", "AIM", "COS"};
             for (int i = 0; i < side.length; i++) {
                 int y = t + 40 + i * 26;
                 if (i == 0 || in(mx, my, l, y, 40, 22)) g.fill(l + 3, y, l + 39, y + 22, 0xFFC8323C);
@@ -459,7 +517,7 @@ public class ExampleModClient implements ClientModInitializer {
             g.centeredText(font, ">", l + 200, t + 14, 0xFFFFFFFF);
             g.text(font, "Color: " + COLOR_NAMES[color], l + 222, t + 14, COLORS[color], true);
             for (int k = 0; k < 9 && page * 9 + k < count(); k++) {
-                int i = page * 9 + k;
+                int i = item(page * 9 + k);
                 String name = i < N ? NAMES[i] : EXTRAS[i - N];
                 int x = l + 50 + (k % 3) * 89, y = t + 36 + (k / 3) * 57;
                 g.fill(x, y, x + 84, y + 52, in(mx, my, x, y, 84, 52) ? 0xFF33333A : 0xFF222226);
@@ -469,6 +527,42 @@ public class ExampleModClient implements ClientModInitializer {
                 g.fill(sx, y + 26, sx + 16, y + 34, on(i) ? 0xFFE0404A : 0xFF55555C);
                 int knob = on(i) ? sx + 9 : sx + 1;
                 g.fill(knob, y + 27, knob + 6, y + 33, 0xFFFFFFFF);
+            }
+        }
+    }
+
+    static class CosmeticsMenu extends Screen {
+        static final int[] ITEMS = {28, 32, 33, 35, 29, 40, 36, 41, 34, 38, 39, 30, 31, 37};
+
+        CosmeticsMenu() { super(Component.literal("Cosmetics")); }
+
+        @Override
+        public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
+            for (int k = 0; k < ITEMS.length; k++) {
+                if (!in(e.x(), e.y(), width / 2 - 154 + (k % 3) * 104, height / 2 - 70 + (k / 3) * 30, 100, 26)) continue;
+                int i = ITEMS[k];
+                boolean next = !ON[i];
+                if (next) {
+                    for (int[] group : new int[][] {{32, 33}, {29, 40}, {36, 41}}) {
+                        if (i == group[0] || i == group[1]) { ON[group[0]] = false; ON[group[1]] = false; }
+                    }
+                }
+                ON[i] = next;
+                save();
+                return true;
+            }
+            return super.mouseClicked(e, doubleClick);
+        }
+
+        @Override
+        public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+            g.fill(width / 2 - 165, height / 2 - 105, width / 2 + 165, height / 2 + 100, 0xF0141416);
+            g.fill(width / 2 - 165, height / 2 - 105, width / 2 + 165, height / 2 - 80, 0xFF5B2DB0);
+            g.centeredText(font, "§lCOSMETICS  §r(press F5 in game to see them)", width / 2, height / 2 - 96, 0xFFFFFFFF);
+            for (int k = 0; k < ITEMS.length; k++) {
+                int i = ITEMS[k], x = width / 2 - 154 + (k % 3) * 104, y = height / 2 - 70 + (k / 3) * 30;
+                g.fill(x, y, x + 100, y + 26, ON[i] ? 0xFFC8323C : in(mx, my, x, y, 100, 26) ? 0xFF33333A : 0xFF222226);
+                g.centeredText(font, NAMES[i], x + 50, y + 9, 0xFFFFFFFF);
             }
         }
     }
@@ -582,6 +676,7 @@ public class ExampleModClient implements ClientModInitializer {
             if (in(e.x(), e.y(), x, t, 130, 22)) minecraft.gui.setScreen(new SelectWorldScreen(this));
             else if (in(e.x(), e.y(), x, t + 27, 130, 22)) minecraft.gui.setScreen(new JoinMultiplayerScreen(this));
             else if (in(e.x(), e.y(), x, t + 54, 130, 22)) minecraft.gui.setScreen(new ModMenu());
+            else if (in(e.x(), e.y(), x, t + 81, 130, 22)) minecraft.gui.setScreen(new CosmeticsMenu());
             else if (in(e.x(), e.y(), x, height - 40, 130, 22)) minecraft.stop();
             else return super.mouseClicked(e, doubleClick);
             return true;
@@ -600,6 +695,7 @@ public class ExampleModClient implements ClientModInitializer {
             button(g, "Singleplayer", t, 0xFF1E1E22, mx, my);
             button(g, "Multiplayer", t + 27, 0xFF1E1E22, mx, my);
             button(g, "Mod Menu", t + 54, 0xFFB030C0, mx, my);
+            button(g, "Cosmetics", t + 81, 0xFF1E1E22, mx, my);
             button(g, "§dQUIT GAME", height - 40, 0xFF2A1430, mx, my);
             g.text(font, "Happy New Year 2027", 6, height - 14, 0xFFFFD700, false);
         }
