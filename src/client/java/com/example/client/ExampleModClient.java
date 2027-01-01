@@ -32,7 +32,7 @@ public class ExampleModClient implements ClientModInitializer {
             if (ON[4] && mc.player != null) mc.options.keySprint.setDown(true);
         });
 
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("myclient", "hud"), g -> {
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("myclient", "hud"), (g, delta) -> {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null) return;
             String[] text = {
@@ -70,11 +70,11 @@ public class ExampleModClient implements ClientModInitializer {
         }
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g) {
+        public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
             g.fill(width / 2 - 170, height / 2 - 75, width / 2 + 170, height / 2 + 60, 0xE0141018);
             g.fill(width / 2 - 170, height / 2 - 75, width / 2 + 170, height / 2 - 52, 0xFF8246E6);
             g.centeredText(font, "MAGNETCLIENT MOD MENU", width / 2, height / 2 - 68, 0xFFFFFFFF);
-            super.extractRenderState(g);
+            super.extractRenderState(g, mx, my, delta);
         }
     }
 
@@ -94,10 +94,10 @@ public class ExampleModClient implements ClientModInitializer {
         }
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g) {
+        public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
             g.fill(0, 0, width, height, 0xB0000000);
             g.centeredText(font, "MAGNETCLIENT", width / 2, height / 2 - 60, 0xFFB98CFF);
-            super.extractRenderState(g);
+            super.extractRenderState(g, mx, my, delta);
         }
     }
 }
